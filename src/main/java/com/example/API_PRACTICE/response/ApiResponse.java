@@ -5,6 +5,8 @@ public class ApiResponse<T>{
 
 private T data;
 
+    public ApiResponse() {}
+
     public ApiResponse(T data) {
 
         this.data = data;
@@ -16,6 +18,4 @@ private T data;
     public void setData(T data) {
         this.data = data;
     }
-
-
 }

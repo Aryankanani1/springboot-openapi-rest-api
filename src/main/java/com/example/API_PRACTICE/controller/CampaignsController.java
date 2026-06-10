@@ -1,11 +1,15 @@
 package com.example.API_PRACTICE.controller;
 
+import com.example.API_PRACTICE.DTO.CampaignRequest;
 import com.example.API_PRACTICE.entity.Campaign;
+import com.example.API_PRACTICE.response.PageResponse;
 import com.example.API_PRACTICE.service.CampaignService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,11 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping(value = "api/v1",
-        produces={ MediaType.APPLICATION_JSON_VALUE,
-                    MediaType.APPLICATION_XML_VALUE
-                }
-)
+@RequestMapping(value = "api/v1", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "campaigns APIs"
 , description = "campaigns project APIs")
 public class CampaignsController {
@@ -29,17 +29,64 @@ public class CampaignsController {
         this.campaignService = campaignService;
     }
 
-    @Operation(summary = "get all the campaigns")
+    @Operation(
+            summary = "Get all campaigns with pagination",
+            description = "Page starts from 1"
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Request Succeeded"),
-            @ApiResponse(responseCode = "204", description = "Request Succeeded but nothing to return"),
-            @ApiResponse(responseCode = "500" , description = "internal server error")
+            @ApiResponse(responseCode = "200",
+                    description = "Campaigns retrieved"),
+            @ApiResponse(responseCode = "500",
+                    description = "Server error")
     })
-    @GetMapping("/campaigns")
-    public ResponseEntity<com.example.API_PRACTICE.response.ApiResponse<List<Campaign>>>getAll() {
-        List<Campaign> campaigns = campaignService.getAllCampaigns();
-        com.example.API_PRACTICE.response.ApiResponse<List<Campaign>> apiResponse = new com.example.API_PRACTICE.response.ApiResponse<>(campaigns);
-       return ResponseEntity.ok(apiResponse);
+    @GetMapping(
+            value = "/campaigns",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<com.example.API_PRACTICE.response.ApiResponse<PageResponse<Campaign>>> getAll(
+
+            @Parameter(description = "Page number starts from 1")
+            @RequestParam(defaultValue = "1")
+            int page,
+
+            @Parameter(description = "Number of records per page")
+            @RequestParam(defaultValue = "10")
+            int size,
+
+            @Parameter(description = "Sort by field name")
+            @RequestParam(defaultValue = "campaignId")
+            String sortBy,
+
+            @Parameter(description = "Sort direction asc or desc")
+            @RequestParam(defaultValue = "asc")
+            String sortDir) {
+
+        // Get paginated data
+        Page<Campaign> campaignPage =
+                campaignService.getAllCampaigns(
+                        page, size, sortBy, sortDir
+                );
+
+        // Build PageResponse
+        // ✅ Show client their page number
+        //    NOT the JPA internal number!
+        PageResponse<Campaign> pageResponse =
+                new PageResponse<>(
+                        campaignPage.getContent(),
+                        page,                               // ← Client page (1,2,3)
+                        campaignPage.getTotalPages(),
+                        campaignPage.getTotalElements(),
+                        campaignPage.getSize(),
+                        campaignPage.isFirst(),
+                        campaignPage.isLast(),
+                        campaignPage.hasNext(),
+                        campaignPage.hasPrevious()
+                );
+
+        // Wrap in ApiResponse
+        com.example.API_PRACTICE.response.ApiResponse<PageResponse<Campaign>> apiResponse =
+                new com.example.API_PRACTICE.response.ApiResponse<>(pageResponse);
+        return ResponseEntity.ok(apiResponse);
     }
 
     @Operation(summary = "get all campaigns by id")
@@ -62,7 +109,7 @@ public class CampaignsController {
             @ApiResponse(responseCode = "500" , description = "internal server error")
     })
     @PostMapping("/campaigns")
-    public ResponseEntity<com.example.API_PRACTICE.response.ApiResponse<Campaign>> create(@RequestBody  Campaign campaign){
+    public ResponseEntity<com.example.API_PRACTICE.response.ApiResponse<Campaign>> create(@RequestBody CampaignRequest campaign){
         Campaign created = campaignService.createCampaign(campaign);
         com.example.API_PRACTICE.response.ApiResponse<Campaign> apiResponse = new com.example.API_PRACTICE.response.ApiResponse<>(created);
         return ResponseEntity.status(HttpStatus.CREATED).body(apiResponse);
@@ -76,9 +123,9 @@ public class CampaignsController {
             @ApiResponse(responseCode = "500" , description = "internal server error")
     })
     @PutMapping("/campaigns/{id}")
-    public ResponseEntity<Campaign> updateById(@PathVariable Long id,@RequestBody Campaign campaign){
+    public ResponseEntity<Campaign> updateById(@PathVariable Long id,@RequestBody CampaignRequest campaign){
 
-        return ResponseEntity.ok(campaignService.updateCampaignById(id,campaign));
+        return ResponseEntity.status(HttpStatus.valueOf(200)).body(campaignService.updateCampaignById(id,campaign));
     }
 
     @Operation(summary = "delete campaigns by id")
