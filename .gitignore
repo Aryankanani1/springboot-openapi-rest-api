@@ -9,6 +9,7 @@ target/
 .env.*
 *.env
 *.env.local
+!.env.example
 application-secret.properties
 application-prod.properties
 secrets.properties
