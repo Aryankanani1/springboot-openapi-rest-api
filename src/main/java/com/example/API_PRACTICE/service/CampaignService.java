@@ -3,6 +3,7 @@ package com.example.API_PRACTICE.service;
 import com.example.API_PRACTICE.DTO.CampaignRequest;
 import com.example.API_PRACTICE.entity.Campaign;
 import com.example.API_PRACTICE.repository.CampaignRepo;
+import com.example.API_PRACTICE.response.CursorPageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -74,4 +75,36 @@ public class CampaignService {
         }
             campaignRepo.deleteById(id);
     }
+
+
+    // cursor pagination
+    public CursorPageResponse<Campaign> getnextPage(Long cursor,int size){
+        Long actualCursor = (cursor == null) ? 0L : cursor;
+        Pageable pageable = PageRequest.of(0,size +1);
+
+        List<Campaign> records = campaignRepo.findNextPage(actualCursor,pageable);
+
+        boolean hashNext = records.size() > size;
+
+        if (hashNext){
+            records = records.subList(0,size);
+        }
+        // calculate next cursor
+        Long nextCursor = null;
+        if(!records.isEmpty() && hashNext){
+            nextCursor = records.get(records.size() - 1)
+                    .getCampaignId();
+        }
+
+        // calculate previous cursor
+        Long previousCursor = null;
+        if(!records.isEmpty()){
+            previousCursor = records.get(0).getCampaignId();
+        }
+        return new CursorPageResponse<>(
+                records,nextCursor,previousCursor,hashNext,size
+        );
+    }
+
+
 }
