@@ -8,9 +8,9 @@ private T data;
     public ApiResponse() {}
 
     public ApiResponse(T data) {
-
         this.data = data;
     }
+
     public T getData() {
         return data;
     }

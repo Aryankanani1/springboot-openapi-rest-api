@@ -2,6 +2,7 @@ package com.example.API_PRACTICE.controller;
 
 import com.example.API_PRACTICE.DTO.CampaignRequest;
 import com.example.API_PRACTICE.entity.Campaign;
+import com.example.API_PRACTICE.response.CursorPageResponse;
 import com.example.API_PRACTICE.response.PageResponse;
 import com.example.API_PRACTICE.service.CampaignService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -138,6 +139,25 @@ public class CampaignsController {
     public ResponseEntity<Void> deleteById(@PathVariable Long id){
        campaignService.deleteCampaignById(id);
        return ResponseEntity.status(204).build();
+    }
+
+
+    @Operation(summary = "Get campaigns using cursor-based pagination")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Request Succeeded"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/campaigns/cursor")
+    public ResponseEntity<com.example.API_PRACTICE.response.ApiResponse<CursorPageResponse<Campaign>>> getCursor(
+            @Parameter(description = "Cursor - ID of last record from previous page.")
+            @RequestParam(required = false)
+            Long cursor,
+            @Parameter(description = "Number of records per page")
+            @RequestParam(defaultValue = "10")
+            int size
+    ){
+        CursorPageResponse<Campaign> result = campaignService.getnextPage(cursor, size);
+        return ResponseEntity.ok(new com.example.API_PRACTICE.response.ApiResponse<>(result));
     }
 }
 
